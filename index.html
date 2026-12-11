@@ -1487,14 +1487,93 @@ body {
   document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
 
   // 7. Interactive Watch Preview Toggle
+   // 7. Interactive Watch Preview Toggle
   const previewToggle = document.getElementById('previewToggle');
   const watchMockup = document.getElementById('watchMockup');
   if (previewToggle && watchMockup) {
+    const watchUi = watchMockup.querySelector('.watch-ui') || watchMockup;
+    const dial = watchMockup.querySelector('.watch-dial');
+    const titleEl = watchMockup.querySelector('.watch-copy h4');
+    const descEl = watchMockup.querySelector('.watch-copy p');
+
+    const customizerBar = document.createElement('div');
+    customizerBar.style.cssText = `
+      display: none;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+    `;
+    customizerBar.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; color:#94949e;">
+        <span>FINISH &amp; CALIBER</span>
+        <span id="aw-caliber" style="color:#e11d48;">CAL. AT-01 • 72H</span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <button type="button" data-edition="crimson" style="cursor:pointer; padding:4px 10px; border-radius:6px; border:1px solid #e11d48; background:rgba(225,29,72,0.14); color:#fff; font-family:inherit; font-size:0.7rem;">Crimson</button>
+        <button type="button" data-edition="gold" style="cursor:pointer; padding:4px 10px; border-radius:6px; border:1px solid #f59e0b; background:rgba(245,158,11,0.14); color:#fff; font-family:inherit; font-size:0.7rem;">18K Gold</button>
+        <button type="button" data-edition="ice" style="cursor:pointer; padding:4px 10px; border-radius:6px; border:1px solid #38bdf8; background:rgba(56,189,248,0.14); color:#fff; font-family:inherit; font-size:0.7rem;">Sapphire</button>
+      </div>
+      <div id="aw-specs" style="color:#d4d4d8; font-size:0.7rem;">
+        41mm Matte Titanium • 100M WR • Sapphire Crystal
+      </div>
+    `;
+    watchUi.appendChild(customizerBar);
+
+    const editions = {
+      crimson: {
+        name: 'Obsidian Tourbillon',
+        desc: 'Precision engineered sapphire glass & matte titanium.',
+        accent: '#e11d48',
+        shadow: 'inset 0 0 18px rgba(225, 29, 72, 0.28)',
+        caliber: 'CAL. AT-01 • 72H',
+        specs: '41mm Matte Titanium • 100M WR • Crimson Ceramic'
+      },
+      gold: {
+        name: 'Aurelia Rose Edition',
+        desc: '18k brushed rose gold bezel with open-heart tourbillon.',
+        accent: '#f59e0b',
+        shadow: 'inset 0 0 18px rgba(245, 158, 11, 0.28)',
+        caliber: 'CAL. AT-02 • 80H',
+        specs: '41mm Brushed Rose Gold • 100M WR • Alligator Strap'
+      },
+      ice: {
+        name: 'Glacier Skeleton 01',
+        desc: 'Micro-blasted grade 5 titanium with ice-blue lume.',
+        accent: '#38bdf8',
+        shadow: 'inset 0 0 18px rgba(56, 189, 248, 0.28)',
+        caliber: 'CAL. AT-03 • 72H',
+        specs: '40mm Grade 5 Titanium • 150M WR • AR Sapphire'
+      }
+    };
+
+    customizerBar.querySelectorAll('button[data-edition]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ed = editions[btn.dataset.edition];
+        if (!ed) return;
+        watchMockup.style.borderColor = ed.accent;
+        if (dial) dial.style.boxShadow = ed.shadow;
+        if (titleEl) titleEl.textContent = ed.name;
+        if (descEl) descEl.textContent = ed.desc;
+        customizerBar.querySelector('#aw-caliber').textContent = ed.caliber;
+        customizerBar.querySelector('#aw-caliber').style.color = ed.accent;
+        customizerBar.querySelector('#aw-specs').textContent = ed.specs;
+      });
+    });
+
     previewToggle.addEventListener('click', () => {
       watchMockup.classList.toggle('active-mode');
-      previewToggle.textContent = watchMockup.classList.contains('active-mode')
-        ? 'Reset Preview'
-        : 'Toggle Interactive Preview';
+      const isOpen = watchMockup.classList.contains('active-mode');
+      customizerBar.style.display = isOpen ? 'block' : 'none';
+      previewToggle.textContent = isOpen ? 'Reset Preview' : 'Toggle Interactive Preview';
+
+      if (!isOpen) {
+        watchMockup.style.borderColor = '';
+        if (dial) dial.style.boxShadow = '';
+        if (titleEl) titleEl.textContent = editions.crimson.name;
+        if (descEl) descEl.textContent = editions.crimson.desc;
+      }
     });
   }
 
@@ -1514,11 +1593,11 @@ body {
     });
   }
 
-  // 9. Contact Form Feedback
+    // 9. Contact Form Feedback (Sends to m.subhan201218@gmail.com)
   const contactForm = document.getElementById('contactForm');
   const formStatus = document.getElementById('formStatus');
   if (contactForm && formStatus) {
-    contactForm.addEventListener('submit', (e) => {
+    contactForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('name').value.trim();
       const email = document.getElementById('email').value.trim();
@@ -1530,19 +1609,62 @@ body {
         return;
       }
 
-      formStatus.style.color = '#10b981';
-      formStatus.textContent = `Thanks ${name}! Your message is ready to send.`;
-      contactForm.reset();
+      const submitBtn = contactForm.querySelector('button[type="submit"]');
+      const originalBtnHTML = submitBtn ? submitBtn.innerHTML : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.querySelector('span').textContent = 'Sending...';
+      }
+
+      formStatus.style.color = '#94949e';
+      formStatus.textContent = 'Sending your message...';
+
+      try {
+                      const myEmail = document.getElementById('emailText').textContent.trim();
+        const endpoint = ['https:/', 'formsubmit.co', 'ajax', myEmail].join('/');
+        const response = await fetch(endpoint, {
+
+
+
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            name: name,
+            email: email,
+            message: message,
+            _subject: `New Portfolio Message from ${name}`,
+            _captcha: 'false'
+          })
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+          formStatus.style.color = '#10b981';
+          formStatus.textContent = `Thanks ${name}! Your message has been sent to Subhan.`;
+          contactForm.reset();
+        } else {
+          throw new Error('Submission failed');
+        }
+      } catch (err) {
+        formStatus.style.color = '#fb7185';
+        formStatus.textContent = 'Could not send right now. Please click Copy above to email directly.';
+      } finally {
+                if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = originalBtnHTML;
+        }
+      }
     });
   }
 });
-
 </script>
   <footer class="footer container">
     <p>© <span id="year"></span> M. Subhan. All rights reserved.</p>
     <a href="#home" class="back-top">Back to top ↑</a>
   </footer>
-
-  <script src="script.js"></script>
 </body>
 </html>
